@@ -52,7 +52,8 @@ public class ListCommandTests
         _gitmojiProvider.GetAllAsync().Returns(new[]
         {
             new Gitmoji("\u2b07\uFE0F", "entity", ":arrow_down:", "Downgrade dependencies", "arrow_down", "patch"),
-            new Gitmoji("\U0001F9D1\u200D\U0001F4BB", "entity", ":technologist:", "Improve DX", "technologist", null)
+            new Gitmoji("\U0001F9D1\u200D\U0001F4BB", "entity", ":technologist:", "Improve DX", "technologist",
+                null)
         });
         ListCommand command = CreateCommand();
         FakeInMemoryConsole console = new();

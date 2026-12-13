@@ -210,22 +210,22 @@ Commit it so every contributor uses the same convention. When the file is absent
 
 ### Configuration reference
 
-| Key                     | Type                  | Default                            | Description                                                                                                     |
-|-------------------------|-----------------------|------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| `emojiFormat`           | `"Emoji"` \| `"Code"` | `"Emoji"`                          | Prefix with the emoji character (`🐛`) or its shortcode (`:bug:`)                                               |
-| `scopePrompt`           | `bool`                | `false`                            | Prompt for a commit scope (e.g. `feat(auth): ...`)                                                              |
-| `messagePrompt`         | `bool`                | `false`                            | Prompt for an optional commit message body                                                                      |
-| `capitalizeTitle`       | `bool`                | `true`                             | Automatically capitalize the first letter of the commit title                                                   |
-| `maxTitleLength`        | `int` \| `null`       | `48`                               | Maximum allowed commit title length; set to `null` to disable length enforcement                                |
-| `trimTitleWhenExceeded` | `bool`                | `true`                             | In interactive prompts, automatically trim titles longer than `maxTitleLength` at a word boundary               |
-| `gitmojisUrl`           | `string`              | `https://gitmoji.dev/api/gitmojis` | URL to fetch the gitmoji list from                                                                              |
-| `autoAdd`               | `bool`                | `false`                            | Stage all changes before committing (client mode only)                                                          |
-| `signedCommit`          | `bool`                | `false`                            | Sign commits with GPG (client mode only)                                                                        |
-| `scopes`                | `string[]` \| `null`  | `null`                             | Predefined scope suggestions shown when `scopePrompt` is `true`                                                 |
-| `enforceConvention`     | `bool`                | `false`                            | Reject commits that don't start with a gitmoji when no interactive terminal is available (e.g. IDE commits)     |
-| `showSemverBadge`       | `bool`                | `true`                             | Show the semver badge next to each gitmoji in the interactive picker, list, and search results                  |
-| `normalizeCommitFormat` | `bool`                | `false`                            | Produce `emoji: title` (with colon) instead of `emoji title`, aligning with the conventional commit format      |
-| `theme`                 | `string`              | `"default"`                        | Color theme for all tool output; **personal setting, not read from this file**, see [Themes](#themes)           |
+| Key                     | Type                  | Default                            | Description                                                                                                 |
+|-------------------------|-----------------------|------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `emojiFormat`           | `"Emoji"` \| `"Code"` | `"Emoji"`                          | Prefix with the emoji character (`🐛`) or its shortcode (`:bug:`)                                           |
+| `scopePrompt`           | `bool`                | `false`                            | Prompt for a commit scope (e.g. `feat(auth): ...`)                                                          |
+| `messagePrompt`         | `bool`                | `false`                            | Prompt for an optional commit message body                                                                  |
+| `capitalizeTitle`       | `bool`                | `true`                             | Automatically capitalize the first letter of the commit title                                               |
+| `maxTitleLength`        | `int` \| `null`       | `48`                               | Maximum allowed commit title length; set to `null` to disable length enforcement                            |
+| `trimTitleWhenExceeded` | `bool`                | `true`                             | In interactive prompts, automatically trim titles longer than `maxTitleLength` at a word boundary           |
+| `gitmojisUrl`           | `string`              | `https://gitmoji.dev/api/gitmojis` | URL to fetch the gitmoji list from                                                                          |
+| `autoAdd`               | `bool`                | `false`                            | Stage all changes before committing (client mode only)                                                      |
+| `signedCommit`          | `bool`                | `false`                            | Sign commits with GPG (client mode only)                                                                    |
+| `scopes`                | `string[]` \| `null`  | `null`                             | Predefined scope suggestions shown when `scopePrompt` is `true`                                             |
+| `enforceConvention`     | `bool`                | `false`                            | Reject commits that don't start with a gitmoji when no interactive terminal is available (e.g. IDE commits) |
+| `showSemverBadge`       | `bool`                | `true`                             | Show the semver badge next to each gitmoji in the interactive picker, list, and search results              |
+| `normalizeCommitFormat` | `bool`                | `false`                            | Produce `emoji: title` (with colon) instead of `emoji title`, aligning with the conventional commit format  |
+| `theme`                 | `string`              | `"default"`                        | Color theme for all tool output; **personal setting, not read from this file**, see [Themes](#themes)       |
 
 ### Themes
 
