@@ -31,7 +31,7 @@ public sealed class ToolIntegrationFixture : IAsyncLifetime
             ["pack", projectPath, "-c", "Release", "-o", nupkgDirectory, "--nologo"],
             RepositoryRoot,
             new Dictionary<string, string?> { ["HUSKY"] = "0" },
-            timeoutSeconds: 180);
+            180);
 
         if (packResult.ExitCode != 0)
         {
