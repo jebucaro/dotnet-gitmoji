@@ -8,7 +8,8 @@ description: >
 # Package Management Rules
 
 - **Never write a package version from memory.** Training data holds old 8.x/9.x versions. Resolve versions with `dotnet add package` or `dotnet package search <name>`.
-- **Match `Microsoft.*`, `System.*` and EF Core majors to the target framework, as an exact version (never a floating `10.*`).** On `net10.0`, pin to the latest 10.x: plain `dotnet add package` now resolves 11.x, which requires `net11.0` and fails restore. Third-party packages: latest stable that supports your TFM.
+- **Match `Microsoft.*`, `System.*` and EF Core majors to the target framework, as an exact version (never a floating `10.*`).** On `net10.0`, pin to the latest 10.x: plain `dotnet add package` now resolves 11.x, and packages that only target `net11.0` fail restore. Third-party packages: latest stable that supports your TFM.
+- **Exception: `Microsoft.Extensions.*` may be on 11.x.** These packages still support `net10.0`, and this repo uses them on 11.x on purpose. Do not suggest moving them back to 10.x.
 - **Multi-project solutions use `Directory.Packages.props` with `ManagePackageVersionsCentrally`; `.csproj` files then carry no `Version=`.** One place to change, no drift.
 - **Never downgrade a package or switch to a preview without a stated reason.**
 - **Check licences before adding:** MediatR v13+, AutoMapper v15+, MassTransit v9+ and FluentAssertions v8+ are commercial or dual-licensed.
