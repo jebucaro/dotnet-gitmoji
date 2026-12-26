@@ -145,7 +145,7 @@ public class CommitCommandValidationTests
     {
         // Title prompt must be independent of MessagePrompt — title is always required.
         _configService.LoadAsync().Returns(new ToolConfiguration { MessagePrompt = false });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
         _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns((string?)null);
 
@@ -160,7 +160,7 @@ public class CommitCommandValidationTests
     [Fact]
     public async Task ExecuteAsync_WhenTitleArgIsProvided_DoesNotPromptForTitle()
     {
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
         _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns((string?)null);
         _gitService.HasStagedChangesAsync().Returns(false);
@@ -201,7 +201,7 @@ public class CommitCommandValidationTests
     public async Task ExecuteAsync_WhenEmojiFormatIsCode_UsesCodePrefixInCommit()
     {
         _configService.LoadAsync().Returns(new ToolConfiguration { EmojiFormat = EmojiFormat.Code });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
 
         CommitCommand command = CreateCommand("fix something");
@@ -219,7 +219,7 @@ public class CommitCommandValidationTests
     public async Task ExecuteAsync_WhenCapitalizeTitleIsTrue_CapitalizesTitleInCommit()
     {
         _configService.LoadAsync().Returns(new ToolConfiguration { CapitalizeTitle = true });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
 
         CommitCommand command = CreateCommand("fix something");
@@ -237,9 +237,9 @@ public class CommitCommandValidationTests
     public async Task ExecuteAsync_WhenScopePromptIsTrue_PromptsForScope()
     {
         _configService.LoadAsync().Returns(new ToolConfiguration { ScopePrompt = true });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
-        _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns((string?)null);
+        _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns((string?)null);
         _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns((string?)null);
 
         CommitCommand command = CreateCommand();
@@ -247,14 +247,14 @@ public class CommitCommandValidationTests
 
         await Assert.ThrowsAsync<CommandException>(() => command.ExecuteAsync(console).AsTask());
 
-        _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>());
+        _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>());
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenMessagePromptIsTrue_PromptsForBody()
     {
         _configService.LoadAsync().Returns(new ToolConfiguration { MessagePrompt = true });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
         _promptService.AskMessage(Arg.Any<ToolConfiguration>()).Returns("some body");
 
@@ -271,7 +271,7 @@ public class CommitCommandValidationTests
     public async Task ExecuteAsync_WhenSignedCommitIsTrue_PassesSignedFlagToCommit()
     {
         _configService.LoadAsync().Returns(new ToolConfiguration { SignedCommit = true });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
 
         CommitCommand command = CreateCommand("fix something");
@@ -287,9 +287,9 @@ public class CommitCommandValidationTests
     {
         string[] predefinedScopes = new[] { "api", "core" };
         _configService.LoadAsync().Returns(new ToolConfiguration { ScopePrompt = true, Scopes = predefinedScopes });
-        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>()).Returns(
+        _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns(
             new Gitmoji("🎨", "entity", ":art:", "desc", "art", null));
-        _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns((string?)null);
+        _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns((string?)null);
         _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns((string?)null);
 
         CommitCommand command = CreateCommand();
@@ -299,7 +299,7 @@ public class CommitCommandValidationTests
 
         _promptService.Received(1).AskScope(
             Arg.Is<ToolConfiguration>(c =>
-                c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")));
+                c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")), Arg.Any<CancelMode>());
     }
 
     [Theory]
@@ -317,5 +317,36 @@ public class CommitCommandValidationTests
         string result = CommitCommand.BuildSubject(prefix, scope, title, normalize);
 
         Assert.Equal(expected, result);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Commit_PickerCancelled_DoesNotCommit(bool cancelScope, bool autoAdd)
+    {
+        _configService.LoadAsync().Returns(new ToolConfiguration { ScopePrompt = true, AutoAdd = autoAdd });
+        if (cancelScope)
+        {
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), CancelMode.Cancel)
+                .Returns(_ => throw new PromptCancelledException());
+        }
+        else
+        {
+            _promptService.SelectGitmoji(
+                    Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), CancelMode.Cancel)
+                .Returns(_ => throw new PromptCancelledException());
+        }
+
+        CommitCommand command = CreateCommand("fix something");
+        FakeInMemoryConsole console = new();
+
+        CommandException ex = await Assert.ThrowsAsync<CommandException>(() => command.ExecuteAsync(console).AsTask());
+
+        Assert.Equal(1, ex.ExitCode);
+        Assert.Contains("Nothing was committed", ex.Message);
+        Assert.Equal(autoAdd, ex.Message.Contains("remain staged"));
+        await _gitService.DidNotReceive().CommitAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<bool>());
     }
 }

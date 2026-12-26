@@ -29,6 +29,6 @@ public sealed partial class UpdateCommand : ICommand
             .StartAsync("Fetching latest gitmojis...",
                 async _ => { await _gitmojiProvider.ForceRefreshAsync(); });
 
-        AnsiConsole.MarkupLine($"[{theme.SuccessMarkup}]✓[/] Gitmoji list updated successfully.");
+        AnsiConsole.MarkupLine($"[{theme.SuccessMarkup}]✔[/] Gitmoji list updated successfully.");
     }
 }

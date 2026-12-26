@@ -54,12 +54,12 @@ public sealed partial class InitCommand : ICommand
                 if (createdPath is null)
                 {
                     AnsiConsole.MarkupLine(
-                        $"[{theme.WarningMarkup}]![/] [{theme.MutedMarkup}].gitmojirc.json[/] already exists, skipping.");
+                        $"[{theme.WarningMarkup}]⚠[/] [{theme.MutedMarkup}].gitmojirc.json[/] already exists, skipping.");
                 }
                 else
                 {
                     AnsiConsole.MarkupLine(
-                        $"[{theme.SuccessMarkup}]✓[/] [{theme.MutedMarkup}].gitmojirc.json[/] created with defaults.");
+                        $"[{theme.SuccessMarkup}]✔[/] [{theme.MutedMarkup}].gitmojirc.json[/] created with defaults.");
                 }
             }
         }
@@ -100,7 +100,7 @@ public sealed partial class InitCommand : ICommand
             }
 
             AnsiConsole.MarkupLine(
-                $"[{theme.SuccessMarkup}]✓[/] Husky.Net [{theme.MutedMarkup}]prepare-commit-msg[/] hook configured " +
+                $"[{theme.SuccessMarkup}]✔[/] Husky.Net [{theme.MutedMarkup}]prepare-commit-msg[/] hook configured " +
                 $"using [{theme.EmphasisMarkup}]{GetModeLabel(huskySetupMode.Value)}[/] mode.");
         }
         else
@@ -112,7 +112,7 @@ public sealed partial class InitCommand : ICommand
 
             await _gitService.InstallHookDirectAsync();
             AnsiConsole.MarkupLine(
-                $"[{theme.SuccessMarkup}]✓[/] [{theme.MutedMarkup}]prepare-commit-msg[/] hook installed successfully.");
+                $"[{theme.SuccessMarkup}]✔[/] [{theme.MutedMarkup}]prepare-commit-msg[/] hook installed successfully.");
         }
     }
 

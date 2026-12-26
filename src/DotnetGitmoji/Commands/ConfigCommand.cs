@@ -1,4 +1,3 @@
-using System.Globalization;
 using CliFx;
 using CliFx.Binding;
 using CliFx.Infrastructure;
@@ -6,6 +5,8 @@ using DotnetGitmoji.Models;
 using DotnetGitmoji.Services;
 using DotnetGitmoji.Theming;
 using Spectre.Console;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace DotnetGitmoji.Commands;
 
@@ -48,11 +49,12 @@ public sealed partial class ConfigCommand : ICommand
 
         ThemePalette theme = Themes.Resolve(config.Theme);
 
-        WriteSection(theme, "Message Format", "How commit subjects are structured");
+        WriteSection(theme, "Message Format");
         EmojiFormat emojiFormat = await AnsiConsole.PromptAsync(
             new SelectionPrompt<EmojiFormat>()
                 .Title("Select emoji format:")
                 .PageSize(5)
+                .HighlightStyle(new Style(theme.SelectionMarker))
                 .UseConverter(FormatEmojiChoice)
                 .AddChoices(EmojiFormat.Emoji, EmojiFormat.Code)
                 .DefaultValue(config.EmojiFormat));
@@ -62,19 +64,19 @@ public sealed partial class ConfigCommand : ICommand
             config.NormalizeCommitFormat);
         bool capitalizeTitle = await AnsiConsole.ConfirmAsync("Capitalize commit title?", config.CapitalizeTitle);
 
-        WriteSection(theme, "Scope", "Scope prompting and predefined scope list");
+        WriteSection(theme, "Scope");
         bool scopePrompt = await AnsiConsole.ConfirmAsync("Prompt for scope?", config.ScopePrompt);
         string[]? scopes = await PromptScopesAsync(config);
 
-        WriteSection(theme, "Body & Title", "Message body and title length constraints");
+        WriteSection(theme, "Body & Title");
         bool messagePrompt = await AnsiConsole.ConfirmAsync("Prompt for commit message?", config.MessagePrompt);
         (int? maxTitleLength, bool trimTitleWhenExceeded) = await PromptMaxTitleLengthAsync(config, theme);
 
-        WriteSection(theme, "Display", "Selector contents");
+        WriteSection(theme, "Display");
         bool showSemverBadge =
             await AnsiConsole.ConfirmAsync("Show semver badge in gitmoji selector?", config.ShowSemverBadge);
 
-        WriteSection(theme, "Git Behavior", "Staging, signing, and convention enforcement");
+        WriteSection(theme, "Git Behavior");
         bool autoAdd =
             await AnsiConsole.ConfirmAsync("Auto-add changes before commit? (client mode only)", config.AutoAdd);
         bool signedCommit =
@@ -83,7 +85,7 @@ public sealed partial class ConfigCommand : ICommand
             "Enforce gitmoji convention on all commits (including IDE/non-interactive)?",
             config.EnforceConvention);
 
-        WriteSection(theme, "Advanced", "API endpoint for gitmoji data");
+        WriteSection(theme, "Advanced");
         string gitmojisUrl = await AnsiConsole.PromptAsync(
             new TextPrompt<string>("Gitmojis API URL:")
                 .DefaultValue(config.GitmojisUrl)
@@ -94,6 +96,7 @@ public sealed partial class ConfigCommand : ICommand
         SelectionPrompt<string> themePrompt = new SelectionPrompt<string>()
             .Title("Select color theme:")
             .PageSize(Themes.Names.Count + 1)
+            .HighlightStyle(new Style(theme.SelectionMarker))
             .AddChoices(Themes.Names);
         if (config.Theme is not null)
         {
@@ -134,6 +137,9 @@ public sealed partial class ConfigCommand : ICommand
             throw new CommandException($"Failed to save configuration: {ex.Message}", 1);
         }
 
+        AnsiConsole.MarkupLine(BuildSettingsSummary(
+            config, selectedTheme,
+            Environment.GetEnvironmentVariable(ConfigurationService.ThemeEnvironmentVariable)));
         AnsiConsole.MarkupLine(
             $"[{theme.SuccessMarkup}]✔[/] Configuration saved to [{theme.MutedMarkup}].gitmojirc.json[/]");
     }
@@ -222,14 +228,69 @@ public sealed partial class ConfigCommand : ICommand
             : ValidationResult.Error($"[{theme.ErrorMarkup}]Must be a valid HTTPS URL[/]");
     }
 
-    private static void WriteSection(ThemePalette theme, string title, string description)
+    // envTheme is the raw DOTNET_GITMOJI_THEME value. An unknown name is ignored on load, so it
+    // overrides nothing.
+    internal static string BuildSettingsSummary(ToolConfiguration config, string theme, string? envTheme)
+    {
+        List<string> lines =
+        [
+            "",
+            "[bold]Saved to .gitmojirc.json:[/]",
+            Setting("Emoji format", FormatEmojiChoice(config.EmojiFormat)),
+            Setting("Normalize commit format", YesNo(config.NormalizeCommitFormat)),
+            Setting("Capitalize title", YesNo(config.CapitalizeTitle)),
+            Setting("Prompt for scope", YesNo(config.ScopePrompt)),
+            Setting("Scopes", config.Scopes is { Length: > 0 } ? string.Join(", ", config.Scopes) : "(none)"),
+            Setting("Prompt for message", YesNo(config.MessagePrompt)),
+            Setting("Max title length",
+                config.MaxTitleLength?.ToString(CultureInfo.InvariantCulture) ?? "no limit"),
+            Setting("Trim long titles", YesNo(config.TrimTitleWhenExceeded)),
+            Setting("Semver badge", YesNo(config.ShowSemverBadge)),
+            Setting("Auto-add", YesNo(config.AutoAdd)),
+            Setting("Signed commits", YesNo(config.SignedCommit)),
+            Setting("Enforce convention", YesNo(config.EnforceConvention)),
+            Setting("Gitmojis API URL", config.GitmojisUrl),
+            "[bold]Saved to global config:[/]",
+            Setting("Theme", theme)
+        ];
+
+        if (Themes.IsKnown(envTheme))
+        {
+            lines.Add(Markup.Escape(
+                $"  Note: {ConfigurationService.ThemeEnvironmentVariable} is set to '{envTheme}' " +
+                "and overrides the saved theme."));
+        }
+
+        return string.Join('\n', lines);
+
+        static string Setting(string name, string value)
+        {
+            // A zero-width space keeps a value such as ":bug:" from being shown as an emoji.
+            string literal = EmojiShortcodeStart().Replace(value, ":\u200B");
+            return $"  {name}: {Markup.Escape(literal)}";
+        }
+
+        static string YesNo(bool value)
+        {
+            return value ? "yes" : "no";
+        }
+    }
+
+    // The opening colon of a ":name:" shortcode. URL ports and "https://" do not match.
+    [GeneratedRegex(@":(?=[A-Za-z0-9_+\-]+:)")]
+    private static partial Regex EmojiShortcodeStart();
+
+    private static void WriteSection(ThemePalette theme, string title, string? note = null)
     {
         AnsiConsole.WriteLine();
         AnsiConsole.Write(
-            new Panel(new Markup(Markup.Escape(description)))
-                .Header($"[bold {theme.BorderMarkup}]{Markup.Escape(title)}[/]")
-                .RoundedBorder()
-                .BorderColor(theme.Border)
-                .Expand());
+            new Rule($"[bold {theme.BorderMarkup}]{Markup.Escape(title)}[/]")
+                .LeftJustified()
+                .RuleStyle(new Style(theme.Border)));
+
+        if (note is not null)
+        {
+            AnsiConsole.MarkupLine($"[{theme.MutedMarkup}]{Markup.Escape(note)}[/]");
+        }
     }
 }
