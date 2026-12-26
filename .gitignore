@@ -8,7 +8,6 @@ riderModule.iml
 nupkg/
 .env
 .sonarqube/
-tests/**/coverage.opencover.xml
-tests/**/coverage/
+TestResults/
 docs/superpowers/
 .superpowers/

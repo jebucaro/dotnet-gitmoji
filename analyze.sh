@@ -25,17 +25,17 @@ export HUSKY=0
 
 dotnet tool restore
 
-rm -rf tests/DotnetGitmoji.Tests/TestResults/
+rm -rf TestResults
 
 dotnet tool run dotnet-sonarscanner begin \
   /k:"dotnet-gitmoji" \
   /d:sonar.host.url="http://localhost:9000" \
   /d:sonar.token="$SONAR_TOKEN" \
-  /d:sonar.cs.opencover.reportsPaths="tests/**/coverage.opencover.xml" \
+  /d:sonar.cs.opencover.reportsPaths="TestResults/coverage.opencover.*.xml" \
   /d:sonar.exclusions="**/obj/**,**/bin/**"
 
 dotnet build --no-incremental --disable-build-servers
 
-dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings
+dotnet test --results-directory TestResults --coverlet --coverlet-output-format opencover --coverlet-include "[DotnetGitmoji]*" --coverlet-exclude "[xunit.*]*" --coverlet-exclude-by-file "**/*.g.cs"
 
 dotnet tool run dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
