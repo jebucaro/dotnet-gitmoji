@@ -66,7 +66,7 @@ public sealed partial class RemoveCommand : ICommand
 
             await _gitService.RemoveHookDirectAsync();
             AnsiConsole.MarkupLine(
-                $"[{theme.SuccessMarkup}]✓[/] [{theme.MutedMarkup}]prepare-commit-msg[/] hook removed successfully.");
+                $"[{theme.SuccessMarkup}]✔[/] [{theme.MutedMarkup}]prepare-commit-msg[/] hook removed successfully.");
         }
         catch (InvalidOperationException ex)
         {

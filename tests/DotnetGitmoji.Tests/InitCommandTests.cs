@@ -7,6 +7,7 @@ using NSubstitute;
 
 namespace DotnetGitmoji.Tests;
 
+[Collection(SpectreConsoleCollection.Name)]
 public class InitCommandTests
 {
     private const string AlreadyInstalledFragment = "already installed";

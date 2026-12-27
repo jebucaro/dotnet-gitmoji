@@ -13,9 +13,12 @@ public static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        // Reopen stdin from terminal device before anything caches IsInputRedirected.
-        // Harmless no-op when stdin is already a TTY (client mode).
+        // Reopen stdin from terminal device before anything touches System.Console: on Unix that
+        // caches IsInputRedirected. Harmless no-op when stdin is already a TTY (client mode).
         TtyConsoleInput.TryReopenStdin();
+
+        // Before anything writes to or caches Console.Out or AnsiConsole.
+        using Utf8ConsoleOutput utf8Output = Utf8ConsoleOutput.Enable();
 
         ServiceCollection services = new();
 

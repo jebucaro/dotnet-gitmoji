@@ -84,7 +84,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix bug");
             _promptService.AskMessage(Arg.Any<ToolConfiguration>()).Returns((string?)null);
@@ -115,7 +115,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix bug");
 
@@ -148,7 +148,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>())
                 .Returns(new string('a', 11));
@@ -180,7 +180,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns((string?)null);
 
@@ -213,7 +213,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>())
                 .Returns(new string('a', 20));
@@ -273,7 +273,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix bug");
             _commitMessageService.WriteMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>())
@@ -306,17 +306,17 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix bug");
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns((string?)null);
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns((string?)null);
 
             HookCommand command = CreateCommand(tempFile);
             FakeInMemoryConsole console = new();
 
             await command.ExecuteAsync(console);
 
-            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>());
+            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>());
         }
         finally
         {
@@ -396,7 +396,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix bug");
 
@@ -579,14 +579,14 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(true, BugGitmoji, null, "fix issue", null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns("api");
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns("api");
 
             HookCommand command = CreateCommand(tempFile);
             FakeInMemoryConsole console = new();
 
             await command.ExecuteAsync(console);
 
-            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>());
+            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>());
             await _commitMessageService.Received(1).WriteMessageAsync(
                 Arg.Any<string>(),
                 Arg.Is<string>(s => s.Contains("(api)")),
@@ -648,7 +648,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(true, BugGitmoji, null, "fix issue", null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns("core");
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns("core");
 
             HookCommand command = CreateCommand(tempFile);
             FakeInMemoryConsole console = new();
@@ -680,9 +680,9 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns("ui");
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns("ui");
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix layout");
 
             HookCommand command = CreateCommand(tempFile);
@@ -690,7 +690,7 @@ public class HookCommandTests
 
             await command.ExecuteAsync(console);
 
-            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>());
+            _promptService.Received(1).AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>());
             await _commitMessageService.Received(1).WriteMessageAsync(
                 Arg.Any<string>(),
                 Arg.Is<string>(s => s.Contains("(ui)")),
@@ -720,7 +720,7 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(true, BugGitmoji, null, "fix issue", null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns("api");
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns("api");
 
             HookCommand command = CreateCommand(tempFile);
             FakeInMemoryConsole console = new();
@@ -729,7 +729,7 @@ public class HookCommandTests
 
             _promptService.Received(1).AskScope(
                 Arg.Is<ToolConfiguration>(c =>
-                    c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")));
+                    c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")), Arg.Any<CancelMode>());
         }
         finally
         {
@@ -755,9 +755,9 @@ public class HookCommandTests
             _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
                 .Returns(new ValidationResult(false, null, null, null, null));
             _promptService.IsInteractive.Returns(true);
-            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>())
+            _promptService.SelectGitmoji(Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>())
                 .Returns(ArtGitmoji);
-            _promptService.AskScope(Arg.Any<ToolConfiguration>()).Returns("api");
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), Arg.Any<CancelMode>()).Returns("api");
             _promptService.AskTitle(Arg.Any<ToolConfiguration>(), Arg.Any<string?>()).Returns("Fix layout");
 
             HookCommand command = CreateCommand(tempFile);
@@ -767,11 +767,104 @@ public class HookCommandTests
 
             _promptService.Received(1).AskScope(
                 Arg.Is<ToolConfiguration>(c =>
-                    c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")));
+                    c.Scopes != null && c.Scopes.Contains("api") && c.Scopes.Contains("core")), Arg.Any<CancelMode>());
         }
         finally
         {
             File.Delete(tempFile);
+        }
+    }
+
+    public enum CancelledPicker
+    {
+        Gitmoji,
+        Scope,
+        ScopeOfIncompleteMessage
+    }
+
+    [Theory]
+    [InlineData(CancelledPicker.Gitmoji)]
+    [InlineData(CancelledPicker.Scope)]
+    [InlineData(CancelledPicker.ScopeOfIncompleteMessage)]
+    public async Task Hook_Cancelled_KeepsMessage(CancelledPicker picker)
+    {
+        string tempFile = Path.GetTempFileName();
+        try
+        {
+            ArrangeCancelledPicker(picker, enforceConvention: false);
+            HookCommand command = CreateCommand(tempFile);
+            FakeInMemoryConsole console = new();
+
+            await command.ExecuteAsync(console);
+
+            string stderr = console.ReadErrorString();
+            Assert.Contains("keeping original commit message", stderr);
+            Assert.Contains("The commit continues.", stderr);
+            await _commitMessageService.DidNotReceive()
+                .WriteMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>());
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    [Theory]
+    [InlineData(CancelledPicker.Gitmoji)]
+    [InlineData(CancelledPicker.Scope)]
+    [InlineData(CancelledPicker.ScopeOfIncompleteMessage)]
+    public async Task Hook_CancelledWithEnforce_Rejects(CancelledPicker picker)
+    {
+        string tempFile = Path.GetTempFileName();
+        try
+        {
+            ArrangeCancelledPicker(picker, enforceConvention: true);
+            HookCommand command = CreateCommand(tempFile);
+            FakeInMemoryConsole console = new();
+
+            CommandException ex =
+                await Assert.ThrowsAsync<CommandException>(() => command.ExecuteAsync(console).AsTask());
+
+            Assert.Equal(1, ex.ExitCode);
+            Assert.Contains("commit rejected", ex.Message);
+            await _commitMessageService.DidNotReceive()
+                .WriteMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>());
+        }
+        finally
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    private void ArrangeCancelledPicker(CancelledPicker picker, bool enforceConvention)
+    {
+        CancelMode expectedMode = enforceConvention ? CancelMode.Reject : CancelMode.Skip;
+        bool incomplete = picker == CancelledPicker.ScopeOfIncompleteMessage;
+
+        _configService.LoadAsync()
+            .Returns(new ToolConfiguration { ScopePrompt = true, EnforceConvention = enforceConvention });
+        _gitmojiProvider.GetAllAsync().Returns([BugGitmoji]);
+        _commitMessageService.ReadMessageAsync(Arg.Any<string>())
+            .Returns(new CommitMessageContent(incomplete ? ":bug: fix issue" : "bad message", null));
+        _validator.Validate(Arg.Any<CommitMessageContent>(), Arg.Any<IReadOnlyList<Gitmoji>>())
+            .Returns(incomplete
+                ? new ValidationResult(true, BugGitmoji, null, "fix issue", null)
+                : new ValidationResult(false, null, null, null, null));
+        _promptService.IsInteractive.Returns(true);
+
+        if (picker == CancelledPicker.Gitmoji)
+        {
+            _promptService.SelectGitmoji(
+                    Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), expectedMode)
+                .Returns(_ => throw new PromptCancelledException());
+        }
+        else
+        {
+            _promptService.SelectGitmoji(
+                    Arg.Any<IReadOnlyList<Gitmoji>>(), Arg.Any<ToolConfiguration>(), expectedMode)
+                .Returns(BugGitmoji);
+            _promptService.AskScope(Arg.Any<ToolConfiguration>(), expectedMode)
+                .Returns(_ => throw new PromptCancelledException());
         }
     }
 }

@@ -5,9 +5,13 @@ internal enum FuzzySelectorInputActionKind
     None,
     MoveUp,
     MoveDown,
+    PageUp,
+    PageDown,
+    MoveFirst,
+    MoveLast,
     Submit,
     DeleteCharacter,
-    ClearQuery,
+    Escape,
     AppendCharacter
 }
 
@@ -21,10 +25,14 @@ internal static class FuzzySelectorInputRouter
         {
             ConsoleKey.UpArrow => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.MoveUp),
             ConsoleKey.DownArrow => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.MoveDown),
+            ConsoleKey.PageUp => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.PageUp),
+            ConsoleKey.PageDown => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.PageDown),
+            ConsoleKey.Home => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.MoveFirst),
+            ConsoleKey.End => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.MoveLast),
             ConsoleKey.Enter => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.Submit),
             ConsoleKey.Backspace or ConsoleKey.Delete => new FuzzySelectorInputAction(FuzzySelectorInputActionKind
                 .DeleteCharacter),
-            ConsoleKey.Escape => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.ClearQuery),
+            ConsoleKey.Escape => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.Escape),
             _ when !char.IsControl(keyInfo.KeyChar) =>
                 new FuzzySelectorInputAction(FuzzySelectorInputActionKind.AppendCharacter, keyInfo.KeyChar),
             _ => new FuzzySelectorInputAction(FuzzySelectorInputActionKind.None)

@@ -9,8 +9,15 @@ public interface IPromptService
     /// </summary>
     bool IsInteractive { get; }
 
-    Gitmoji SelectGitmoji(IReadOnlyList<Gitmoji> gitmojis, ToolConfiguration config);
-    string? AskScope(ToolConfiguration config);
+    /// <exception cref="PromptCancelledException">The user cancelled the picker.</exception>
+    Gitmoji SelectGitmoji(IReadOnlyList<Gitmoji> gitmojis, ToolConfiguration config, CancelMode cancelMode);
+
+    /// <summary>
+    /// Returns null when no scope is wanted.
+    /// </summary>
+    /// <exception cref="PromptCancelledException">The user cancelled the scope picker.</exception>
+    string? AskScope(ToolConfiguration config, CancelMode cancelMode);
+
     string? AskTitle(ToolConfiguration config, string? defaultValue = null);
     string? AskMessage(ToolConfiguration config);
 }

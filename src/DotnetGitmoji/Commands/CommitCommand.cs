@@ -16,6 +16,11 @@ public sealed partial class CommitCommand : ICommand
     private const string NoStagedChangesAfterAutoAddMessage =
         "No staged changes found after autoAdd. Ensure you have file changes to commit.";
 
+    private const string CancelledMessage = "Commit cancelled. Nothing was committed.";
+
+    private const string CancelledAfterAutoAddMessage =
+        "Commit cancelled. Nothing was committed. Your changes remain staged.";
+
     private readonly IGitmojiProvider _gitmojiProvider;
     private readonly IPromptService _promptService;
     private readonly IConfigurationService _configService;
@@ -71,8 +76,18 @@ public sealed partial class CommitCommand : ICommand
         ValidateCommandOptions(config);
         await EnsureStagedChangesAsync(config);
 
-        Gitmoji selected = _promptService.SelectGitmoji(gitmojis, config);
-        string? scope = Scope ?? (config.ScopePrompt ? _promptService.AskScope(config) : null);
+        Gitmoji selected;
+        string? scope;
+        try
+        {
+            selected = _promptService.SelectGitmoji(gitmojis, config, CancelMode.Cancel);
+            scope = Scope ?? (config.ScopePrompt ? _promptService.AskScope(config, CancelMode.Cancel) : null);
+        }
+        catch (PromptCancelledException)
+        {
+            throw new CommandException(config.AutoAdd ? CancelledAfterAutoAddMessage : CancelledMessage, 1);
+        }
+
         string? rawTitle = Title ?? _promptService.AskTitle(config);
 
         if (string.IsNullOrWhiteSpace(rawTitle))

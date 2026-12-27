@@ -1,10 +1,10 @@
-using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using System.Text.RegularExpressions;
 using DotnetGitmoji.Models;
 using DotnetGitmoji.Theming;
 using Spectre.Console;
 using Spectre.Console.Rendering;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Text.RegularExpressions;
 
 namespace DotnetGitmoji.Services;
 
@@ -24,20 +24,62 @@ public sealed partial class PromptService : IPromptService
     private const string BeginSyncUpdate = "\u001b[?2026h";
     private const string EndSyncUpdate = "\u001b[?2026l";
     private const string EraseToEndOfScreen = "\u001b[0J";
+    private const string ShowCursor = "\u001b[?25h";
+    private const string LeaveAlternateScreen = "\u001b[?1049l";
 
     [GeneratedRegex(@"^[a-zA-Z0-9_\-]+$")]
     private static partial Regex ScopePattern();
 
     private readonly IGitmojiFuzzyMatcher _fuzzyMatcher;
     private readonly IAnsiConsole _console;
+    private readonly Func<ConsoleKeyInfo> _readKey;
+    private readonly Action _clearScreen;
+    private readonly Func<Action, IDisposable>? _onCancelKey;
 
     public PromptService(IGitmojiFuzzyMatcher fuzzyMatcher)
+        : this(
+            fuzzyMatcher,
+            AnsiConsole.Create(new AnsiConsoleSettings
+            {
+                Interactive = InteractionSupport.Yes,
+                Ansi = AnsiSupport.Yes
+            }),
+            () => Console.ReadKey(true),
+            Console.Clear,
+            SubscribeToCancelKey)
+    {
+    }
+
+    // Lets tests drive the pickers without a terminal.
+    internal PromptService(
+        IGitmojiFuzzyMatcher fuzzyMatcher,
+        IAnsiConsole console,
+        Func<ConsoleKeyInfo> readKey,
+        Action clearScreen,
+        Func<Action, IDisposable>? onCancelKey = null)
     {
         _fuzzyMatcher = fuzzyMatcher ?? throw new ArgumentNullException(nameof(fuzzyMatcher));
-        _console = AnsiConsole.Create(new AnsiConsoleSettings
-        {
-            Interactive = InteractionSupport.Yes, Ansi = AnsiSupport.Yes
-        });
+        _console = console;
+        _readKey = readKey;
+        _clearScreen = clearScreen;
+        _onCancelKey = onCancelKey;
+    }
+
+    private static IDisposable SubscribeToCancelKey(Action handler)
+    {
+        // e.Cancel is left false so that Ctrl+C still terminates the process (and aborts the commit).
+        ConsoleCancelEventHandler onCancelKeyPress = (_, _) => handler();
+        Console.CancelKeyPress += onCancelKeyPress;
+        Utf8ConsoleOutput.KeepRestoreLast();
+        return new CancelKeySubscription(onCancelKeyPress);
+    }
+
+    // Ctrl+C ends the process without running finally blocks, so the screen is restored from the handler.
+    private void RestoreTerminal()
+    {
+        TextWriter writer = _console.Profile.Out.Writer;
+        writer.Write(EndSyncUpdate + ShowCursor + LeaveAlternateScreen);
+        writer.Flush();
     }
 
     public bool IsInteractive =>
@@ -45,7 +87,7 @@ public sealed partial class PromptService : IPromptService
         Environment.UserInteractive &&
         !Console.IsInputRedirected;
 
-    public Gitmoji SelectGitmoji(IReadOnlyList<Gitmoji> gitmojis, ToolConfiguration config)
+    public Gitmoji SelectGitmoji(IReadOnlyList<Gitmoji> gitmojis, ToolConfiguration config, CancelMode cancelMode)
     {
         ArgumentNullException.ThrowIfNull(gitmojis);
         ArgumentNullException.ThrowIfNull(config);
@@ -69,28 +111,23 @@ public sealed partial class PromptService : IPromptService
                 gitmoji =>
                     $"{Markup.Escape(gitmoji.Description)}{FormatSemverBadge(gitmoji, showSemverBadge, theme)}",
                 new Markup(BuildBannerMarkup(theme))),
+            cancelMode,
             (items, query) => _fuzzyMatcher.RankGitmojis(items, query));
 
         _console.MarkupLine(
             $"[{theme.SuccessMarkup}]✔[/] [bold]Gitmoji:[/] {Markup.Escape(result.Emoji)} [{theme.MutedMarkup}]{Markup.Escape(result.Description)}[/]{FormatSemverBadge(result, showSemverBadge, theme)}");
 
-        if (showSemverBadge && result.Semver is "patch" or "minor")
-        {
-            _console.MarkupLine(
-                $"[{theme.WarningMarkup}]⚠ For breaking changes, consider 💥 [bold](boom)[/] — it signals MAJOR semver impact.[/]");
-        }
-
         return result;
     }
 
-    private static string FormatSemverBadge(Gitmoji gitmoji, bool showSemverBadge, ThemePalette theme)
+    internal static string FormatSemverBadge(Gitmoji gitmoji, bool showSemverBadge, ThemePalette theme)
     {
         if (!showSemverBadge || gitmoji.Semver is null)
         {
             return string.Empty;
         }
 
-        return $" [{theme.AccentMarkup}]({gitmoji.Semver})[/]";
+        return $" ({GitmojiTableFormatting.FormatSemver(gitmoji.Semver, theme)})";
     }
 
     internal static string BuildBannerMarkup(ThemePalette theme)
@@ -99,7 +136,7 @@ public sealed partial class PromptService : IPromptService
             $"[bold][{theme.BrandPrimaryMarkup}]dotnet[/][{theme.BrandSecondaryMarkup}]-[/][{theme.BrandTertiaryMarkup}]gitmoji[/][/]";
     }
 
-    public string? AskScope(ToolConfiguration config)
+    public string? AskScope(ToolConfiguration config, CancelMode cancelMode)
     {
         ArgumentNullException.ThrowIfNull(config);
 
@@ -129,6 +166,7 @@ public sealed partial class PromptService : IPromptService
                     item => item == ScopeNoneOption
                         ? (IRenderable)new Markup($"[{theme.MutedMarkup}](none)[/]")
                         : new Text(item)),
+                cancelMode,
                 (_, query) => _fuzzyMatcher.RankScopes(scopes, query)
                     .Prepend(ScopeNoneOption).ToList());
 
@@ -165,7 +203,8 @@ public sealed partial class PromptService : IPromptService
         string? defaultTitle = defaultValue;
         while (true)
         {
-            TextPrompt<string> prompt = new TextPrompt<string>($"[{theme.MutedMarkup}]Enter commit title:[/]")
+            TextPrompt<string> prompt = new TextPrompt<string>(
+                    $"[{theme.MutedMarkup}]{BuildTitlePromptLabel(config.MaxTitleLength)}[/]")
                 .AllowEmpty();
             if (!string.IsNullOrEmpty(defaultTitle))
             {
@@ -199,6 +238,13 @@ public sealed partial class PromptService : IPromptService
         }
     }
 
+    internal static string BuildTitlePromptLabel(int? maxTitleLength)
+    {
+        return maxTitleLength is null
+            ? "Enter commit title:"
+            : $"Enter commit title (max {maxTitleLength.Value}):";
+    }
+
     public string? AskMessage(ToolConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -211,6 +257,7 @@ public sealed partial class PromptService : IPromptService
     private T SelectWithFuzzySearch<T>(
         IReadOnlyList<T> items,
         FuzzyPickerOptions<T> options,
+        CancelMode cancelMode,
         Func<IReadOnlyList<T>, string, IReadOnlyList<T>> rankItems) where T : class
     {
         if (items.Count == 0)
@@ -222,7 +269,7 @@ public sealed partial class PromptService : IPromptService
         // to a clear-and-redraw loop there (correct, may flicker) rather than risk anything fancier.
         if (!_console.Profile.Capabilities.AlternateBuffer)
         {
-            return RunFuzzyLoop(items, options, rankItems, RenderFallbackFrame);
+            return RunFuzzyLoop(items, options, cancelMode, rankItems, RenderFallbackFrame);
         }
 
         // Render on the alternate screen with absolute cursor positioning. This sidesteps
@@ -230,25 +277,29 @@ public sealed partial class PromptService : IPromptService
         // desyncs/scrolls once our variable-height frame shrinks then grows), and keeps the user's
         // scrollback untouched — the original screen is restored on exit.
         T selected = null!;
-        _console.AlternateScreen(() =>
+        using (_onCancelKey?.Invoke(RestoreTerminal))
         {
-            _console.Cursor.Hide();
-            try
+            _console.AlternateScreen(() =>
             {
-                selected = RunFuzzyLoop(items, options, rankItems, RenderPickerFrame);
-            }
-            finally
-            {
-                _console.Cursor.Show();
-            }
-        });
+                _console.Cursor.Hide();
+                try
+                {
+                    selected = RunFuzzyLoop(items, options, cancelMode, rankItems, RenderPickerFrame);
+                }
+                finally
+                {
+                    _console.Cursor.Show();
+                }
+            });
+        }
 
         return selected;
     }
 
-    private static T RunFuzzyLoop<T>(
+    private T RunFuzzyLoop<T>(
         IReadOnlyList<T> items,
         FuzzyPickerOptions<T> options,
+        CancelMode cancelMode,
         Func<IReadOnlyList<T>, string, IReadOnlyList<T>> rankItems,
         Action<IRenderable> render) where T : class
     {
@@ -267,10 +318,11 @@ public sealed partial class PromptService : IPromptService
                 selectedIndex = rankedItems.Count - 1;
             }
 
-            render(BuildFuzzySelectionFrame(options, query, rankedItems, selectedIndex));
+            int pageSize = ResolvePageSize(options);
+            render(BuildFuzzySelectionFrame(options, cancelMode, query, rankedItems, selectedIndex, pageSize));
 
-            FuzzySelectorInputAction keyAction = FuzzySelectorInputRouter.Route(Console.ReadKey(true));
-            if (TryApplyKeyAction(keyAction, rankedItems, ref query, ref selectedIndex, out T? result))
+            FuzzySelectorInputAction keyAction = FuzzySelectorInputRouter.Route(_readKey());
+            if (TryApplyKeyAction(keyAction, rankedItems, pageSize, ref query, ref selectedIndex, out T? result))
             {
                 return result;
             }
@@ -295,13 +347,14 @@ public sealed partial class PromptService : IPromptService
 
     private void RenderFallbackFrame(IRenderable frame)
     {
-        Console.Clear();
+        _clearScreen();
         _console.Write(frame);
     }
 
     private static bool TryApplyKeyAction<T>(
         FuzzySelectorInputAction action,
         IReadOnlyList<T> rankedItems,
+        int pageSize,
         ref string query,
         ref int selectedIndex,
         [NotNullWhen(true)] out T? result) where T : class
@@ -325,6 +378,22 @@ public sealed partial class PromptService : IPromptService
 
                 break;
 
+            case FuzzySelectorInputActionKind.PageUp:
+                selectedIndex = Math.Max(0, selectedIndex - pageSize);
+                break;
+
+            case FuzzySelectorInputActionKind.PageDown:
+                selectedIndex = Math.Max(0, Math.Min(rankedItems.Count - 1, selectedIndex + pageSize));
+                break;
+
+            case FuzzySelectorInputActionKind.MoveFirst:
+                selectedIndex = 0;
+                break;
+
+            case FuzzySelectorInputActionKind.MoveLast:
+                selectedIndex = Math.Max(0, rankedItems.Count - 1);
+                break;
+
             case FuzzySelectorInputActionKind.Submit:
                 if (rankedItems.Count > 0)
                 {
@@ -343,13 +412,15 @@ public sealed partial class PromptService : IPromptService
 
                 break;
 
-            case FuzzySelectorInputActionKind.ClearQuery:
-                if (query.Length > 0)
+            case FuzzySelectorInputActionKind.Escape:
+                // A blank query shows the placeholder, so Esc on it cancels.
+                if (string.IsNullOrWhiteSpace(query))
                 {
-                    query = string.Empty;
-                    selectedIndex = 0;
+                    throw new PromptCancelledException();
                 }
 
+                query = string.Empty;
+                selectedIndex = 0;
                 break;
 
             case FuzzySelectorInputActionKind.AppendCharacter:
@@ -361,11 +432,23 @@ public sealed partial class PromptService : IPromptService
         return false;
     }
 
+    private static string DescribeCancel(CancelMode cancelMode)
+    {
+        return cancelMode switch
+        {
+            CancelMode.Skip => "skip",
+            CancelMode.Reject => "reject",
+            _ => "cancel"
+        };
+    }
+
     private static Grid BuildFuzzySelectionFrame<T>(
         FuzzyPickerOptions<T> options,
+        CancelMode cancelMode,
         string query,
         IReadOnlyList<T> rankedItems,
-        int selectedIndex)
+        int selectedIndex,
+        int pageSize)
     {
         ThemePalette theme = options.Theme;
         List<IRenderable> rows = new();
@@ -377,8 +460,9 @@ public sealed partial class PromptService : IPromptService
         }
 
         rows.Add(new Markup($"[bold]{Markup.Escape(options.Title)}[/]"));
+        string escapeAction = string.IsNullOrWhiteSpace(query) ? DescribeCancel(cancelMode) : "clear";
         rows.Add(new Markup(
-            $"[{theme.MutedMarkup}]Type to fuzzy search. Use ↑/↓ to navigate, Enter to select, Esc to clear.[/]"));
+            $"[{theme.MutedMarkup}]Type to fuzzy search. Use ↑/↓ to navigate, Enter to select, Esc to {escapeAction}.[/]"));
 
         string searchDisplay = string.IsNullOrWhiteSpace(query)
             ? $"[{theme.MutedMarkup}]{Markup.Escape(options.SearchPlaceholder)}[/]"
@@ -392,7 +476,6 @@ public sealed partial class PromptService : IPromptService
             return WrapFullWidth(new Rows(rows));
         }
 
-        int pageSize = ResolvePageSize(options);
         int pageStart = CalculatePageStart(selectedIndex, rankedItems.Count, pageSize);
         T[] visibleItems = rankedItems.Skip(pageStart).Take(pageSize).ToArray();
 
@@ -527,6 +610,14 @@ public sealed partial class PromptService : IPromptService
     private static int WrapIncrementIndex(int index, int count)
     {
         return index < count - 1 ? index + 1 : 0;
+    }
+
+    private sealed class CancelKeySubscription(ConsoleCancelEventHandler handler) : IDisposable
+    {
+        public void Dispose()
+        {
+            Console.CancelKeyPress -= handler;
+        }
     }
 
     private sealed record FuzzyPickerOptions<T>(

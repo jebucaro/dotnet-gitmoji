@@ -185,6 +185,27 @@ dotnet tool run dotnet-gitmoji commit --title "fix login redirect" --scope auth 
 | `--scope`   | `-s`  | Commit scope (e.g. `feat(auth): ...`) |
 | `--message` | `-m`  | Commit message body                   |
 
+### Picker keys
+
+These keys work in the gitmoji picker and in the predefined scope picker, in both modes.
+
+| Key                 | Action                                               |
+|---------------------|------------------------------------------------------|
+| Type                | Fuzzy search the list                                |
+| `Up`, `Down`        | Move one item, wrapping at the ends                  |
+| `PageUp`, `PageDown`| Move one page                                        |
+| `Home`, `End`       | Jump to the first or last item                       |
+| `Enter`             | Select the highlighted item                          |
+| `Esc`               | Clear the search; with an empty search, cancel       |
+
+What cancelling does depends on the mode:
+
+- **Client mode:** nothing is committed and the command exits with code `1`. With `autoAdd`, your changes stay staged.
+- **Hook mode:** your original commit message is kept and the commit continues, with a warning on stderr.
+- **Hook mode with `enforceConvention`:** the commit is rejected.
+
+`Ctrl+C` aborts the command instead of cancelling the picker.
+
 ---
 
 ## Configuration
@@ -196,7 +217,8 @@ dotnet tool run dotnet-gitmoji config
 ```
 
 Walks through every option and saves to `.gitmojirc.json` in the repo root (creating it if absent). The final
-question, the color theme, is saved to your personal global config instead (see [Themes](#themes)).
+question, the color theme, is saved to your personal global config instead (see [Themes](#themes)). When it finishes,
+it prints a summary of the saved values, and notes when `DOTNET_GITMOJI_THEME` overrides the saved theme.
 
 ### Manual configuration
 

@@ -141,4 +141,94 @@ public class ConfigCommandTests
 
         Assert.Equal(expected, result);
     }
+
+    [Fact]
+    public void BuildSettingsSummary_SplitsRepoSettingsFromGlobalTheme()
+    {
+        Models.ToolConfiguration config = new() { MaxTitleLength = 60, Scopes = ["api", "core"] };
+
+        string summary = Render(ConfigCommand.BuildSettingsSummary(config, "monokai", null));
+
+        int repoHeader = summary.IndexOf(".gitmojirc.json", StringComparison.Ordinal);
+        int globalHeader = summary.IndexOf("global config", StringComparison.Ordinal);
+        Assert.True(repoHeader >= 0 && globalHeader > repoHeader);
+        Assert.InRange(summary.IndexOf("Max title length: 60", StringComparison.Ordinal), repoHeader, globalHeader);
+        Assert.InRange(summary.IndexOf("Scopes: api, core", StringComparison.Ordinal), repoHeader, globalHeader);
+        Assert.True(summary.IndexOf("Theme: monokai", StringComparison.Ordinal) > globalHeader);
+        Assert.DoesNotContain("DOTNET_GITMOJI_THEME", summary);
+    }
+
+    [Fact]
+    public void BuildSettingsSummary_WithoutLimitOrScopes_SaysSo()
+    {
+        Models.ToolConfiguration config = new() { MaxTitleLength = null, Scopes = null };
+
+        string summary = Render(ConfigCommand.BuildSettingsSummary(config, "default", null));
+
+        Assert.Contains("Max title length: no limit", summary);
+        Assert.Contains("Scopes: (none)", summary);
+    }
+
+    [Fact]
+    public void BuildSettingsSummary_EscapesMarkupInUserValues()
+    {
+        Models.ToolConfiguration config = new()
+        {
+            Scopes = ["[api]", "a[/]"],
+            GitmojisUrl = "https://example.com/[x]"
+        };
+
+        string summary = Render(ConfigCommand.BuildSettingsSummary(config, "default", null));
+
+        Assert.Contains("[api], a[/]", summary);
+        Assert.Contains("https://example.com/[x]", summary);
+    }
+
+    [Fact]
+    public void BuildSettingsSummary_ShowsEmojiShortcodesInUserValuesLiterally()
+    {
+        Models.ToolConfiguration config = new()
+        {
+            Scopes = [":bug:", ":sparkles:"],
+            GitmojisUrl = "https://example.com:8080/:art:"
+        };
+
+        string summary = Render(ConfigCommand.BuildSettingsSummary(config, "default", null))
+            .Replace("\u200B", string.Empty);
+
+        Assert.Contains("Scopes: :bug:, :sparkles:", summary);
+        Assert.Contains("Gitmojis API URL: https://example.com:8080/:art:", summary);
+    }
+
+    [Fact]
+    public void BuildSettingsSummary_WhenThemeEnvironmentVariableSet_NotesTheOverride()
+    {
+        string summary = Render(ConfigCommand.BuildSettingsSummary(new(), "monokai", "catppuccin-mocha"));
+
+        Assert.Contains("DOTNET_GITMOJI_THEME is set to 'catppuccin-mocha' and overrides the saved theme", summary);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("no-such-theme")]
+    public void BuildSettingsSummary_WhenThemeEnvironmentVariableIsIgnored_HasNoOverrideNote(string envTheme)
+    {
+        string summary = Render(ConfigCommand.BuildSettingsSummary(new(), "monokai", envTheme));
+
+        Assert.DoesNotContain("DOTNET_GITMOJI_THEME", summary);
+    }
+
+    private static string Render(string markup)
+    {
+        StringWriter output = new();
+        IAnsiConsole console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.No,
+            ColorSystem = ColorSystemSupport.NoColors
+        });
+        console.Profile.Width = 200;
+        console.MarkupLine(markup);
+        return output.ToString();
+    }
 }

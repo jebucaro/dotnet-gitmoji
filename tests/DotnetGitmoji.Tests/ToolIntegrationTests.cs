@@ -67,6 +67,27 @@ public sealed class ToolIntegrationTests : IClassFixture<ToolIntegrationFixture>
         });
     }
 
+    // Git runs hooks with stdin on /dev/null, so the tool has to reopen the terminal itself. That
+    // only shows up with a real terminal, which "script" provides on Linux.
+    [Fact]
+    public async Task Hook_WhenStdinIsRedirectedButTerminalExists_ShowsPicker()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Needs the util-linux 'script' command.");
+
+        await WithTemporaryRepositoryAsync(async repositoryRoot =>
+        {
+            string commitMessageFile = Path.Combine(repositoryRoot, ".git", "COMMIT_EDITMSG");
+            await File.WriteAllTextAsync(commitMessageFile, "Bad message title");
+
+            string output = await _fixture.RunToolInTerminalAsync(
+                repositoryRoot,
+                ["Choose a gitmoji", "no interactive terminal available"],
+                commitMessageFile, "message");
+
+            Assert.Contains("Choose a gitmoji", output, StringComparison.Ordinal);
+        });
+    }
+
     [Theory]
     [InlineData("merge")]
     [InlineData("squash")]

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Xml.Linq;
 
 namespace DotnetGitmoji.Tests;
@@ -86,6 +87,59 @@ public sealed class ToolIntegrationFixture : IAsyncLifetime
         params string[] arguments)
     {
         return RunProcessAsync(GetToolExecutablePath(), arguments, workingDirectory, environment);
+    }
+
+    /// <summary>
+    /// Runs the tool in a pseudo-terminal with its stdin on /dev/null, as git runs a hook. Returns
+    /// the terminal output once it contains one of <paramref name="expected"/>, then kills the tool.
+    /// </summary>
+    public async Task<string> RunToolInTerminalAsync(
+        string workingDirectory,
+        IReadOnlyList<string> expected,
+        params string[] arguments)
+    {
+        string command = string.Join(' ', arguments.Prepend(GetToolExecutablePath()).Select(a => $"'{a}'"));
+        ProcessStartInfo startInfo = new("script")
+        {
+            WorkingDirectory = workingDirectory,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            ArgumentList = { "-qec", $"{command} </dev/null", "/dev/null" }
+        };
+        startInfo.Environment["TERM"] = "xterm";
+
+        using Process process = Process.Start(startInfo)
+                                ?? throw new InvalidOperationException("Failed to start 'script'.");
+        using CancellationTokenSource timeoutCts = new(TimeSpan.FromSeconds(60));
+        StringBuilder output = new();
+        char[] buffer = new char[1024];
+        try
+        {
+            while (!expected.Any(text => output.ToString().Contains(text, StringComparison.Ordinal)))
+            {
+                int read = await process.StandardOutput.ReadAsync(buffer, timeoutCts.Token);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                output.Append(buffer, 0, read);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Fall through: the caller's assertion reports what was printed.
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(true);
+            }
+        }
+
+        return output.ToString();
     }
 
     public static async Task<ProcessResult> RunProcessAsync(

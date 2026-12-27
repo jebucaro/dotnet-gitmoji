@@ -84,11 +84,44 @@ public sealed partial class HookCommand : ICommand
                 return;
             }
 
-            await HandleIncompleteMessageAsync(console, result, config, missingScope, missingBody);
+            try
+            {
+                await HandleIncompleteMessageAsync(console, result, config, missingScope, missingBody);
+            }
+            catch (PromptCancelledException)
+            {
+                await HandleCancelAsync(console, config);
+            }
+
             return;
         }
 
-        await PrependGitmojiAsync(console, commitMessage.Subject, config, gitmojis);
+        try
+        {
+            await PrependGitmojiAsync(console, commitMessage.Subject, config, gitmojis);
+        }
+        catch (PromptCancelledException)
+        {
+            await HandleCancelAsync(console, config);
+        }
+    }
+
+    // Pickers throw before the message file is written, so the original message is still in place.
+    private static async Task HandleCancelAsync(IConsole console, ToolConfiguration config)
+    {
+        if (config.EnforceConvention)
+        {
+            throw new CommandException("dotnet-gitmoji: commit rejected, the selection was cancelled.", 1);
+        }
+
+        ThemePalette theme = Themes.Resolve(config.Theme);
+        await console.Error.WriteLineAsync(
+            RenderWarning(theme, "cancelled, keeping original commit message. The commit continues."));
+    }
+
+    private static CancelMode CancelModeFor(ToolConfiguration config)
+    {
+        return config.EnforceConvention ? CancelMode.Reject : CancelMode.Skip;
     }
 
     // Skip during an interactive rebase. Git doesn't pass a source argument in
@@ -128,7 +161,7 @@ public sealed partial class HookCommand : ICommand
         }
 
         string? scope = result.ParsedScope
-                        ?? (missingScope ? _promptService.AskScope(config) : null);
+                        ?? (missingScope ? _promptService.AskScope(config, CancelModeFor(config)) : null);
         string? body = result.ParsedBody
                        ?? (missingBody ? _promptService.AskMessage(config) : null);
 
@@ -173,14 +206,14 @@ public sealed partial class HookCommand : ICommand
             return;
         }
 
-        Gitmoji selectedGitmoji = _promptService.SelectGitmoji(gitmojis, config);
+        Gitmoji selectedGitmoji = _promptService.SelectGitmoji(gitmojis, config, CancelModeFor(config));
 
         string prefix = config.EmojiFormat == EmojiFormat.Emoji
             ? selectedGitmoji.Emoji
             : selectedGitmoji.Code;
 
         string? scope = config.ScopePrompt
-            ? _promptService.AskScope(config)
+            ? _promptService.AskScope(config, CancelModeFor(config))
             : null;
 
         string? rawTitle = _promptService.AskTitle(config, message);

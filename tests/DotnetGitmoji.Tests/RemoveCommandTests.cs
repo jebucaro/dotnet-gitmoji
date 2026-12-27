@@ -7,6 +7,7 @@ using NSubstitute;
 
 namespace DotnetGitmoji.Tests;
 
+[Collection(SpectreConsoleCollection.Name)]
 public class RemoveCommandTests
 {
     private const string NotInGitRepoFragment = "Not a git repository";

@@ -1,6 +1,6 @@
+using DotnetGitmoji.Services;
 using System.Reflection;
 using System.Text;
-using DotnetGitmoji.Services;
 
 namespace DotnetGitmoji.Tests;
 
@@ -42,7 +42,19 @@ public class FuzzySelectorInputRouterTests
             Route(new ConsoleKeyInfo('', ConsoleKey.Escape, false, false, false));
 
         Assert.Equal("DeleteCharacter", backspaceAction.Kind);
-        Assert.Equal("ClearQuery", escapeAction.Kind);
+        Assert.Equal("Escape", escapeAction.Kind);
+    }
+
+    [Theory]
+    [InlineData(ConsoleKey.PageUp, "PageUp")]
+    [InlineData(ConsoleKey.PageDown, "PageDown")]
+    [InlineData(ConsoleKey.Home, "MoveFirst")]
+    [InlineData(ConsoleKey.End, "MoveLast")]
+    public void Route_WhenPagingKeyPressed_UsesPagingActions(ConsoleKey key, string expectedKind)
+    {
+        (string Kind, char Character) action = Route(new ConsoleKeyInfo('\0', key, false, false, false));
+
+        Assert.Equal(expectedKind, action.Kind);
     }
 
     [Fact]
