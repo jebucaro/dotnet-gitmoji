@@ -69,7 +69,7 @@ public class PromptServicePickerTests
             });
     }
 
-    private Gitmoji Select(PromptService service)
+    private static Gitmoji Select(PromptService service)
     {
         return service.SelectGitmoji(Gitmojis, new ToolConfiguration(), CancelMode.Cancel);
     }
