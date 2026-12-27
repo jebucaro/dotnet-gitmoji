@@ -90,7 +90,7 @@ project in Visual Studio or Rider. It re-runs only when `dotnet-tools.json` chan
 file lives in the already-gitignored `.husky/_/`. Set `HUSKY=0` in CI to skip it.
 
 > [!WARNING]
-> Don't use `dotnet tool run husky attach <path-to.csproj>` instead. Husky.Net 0.9.1 writes a target that does not
+> Don't use `dotnet tool run husky attach <path-to.csproj>` instead. Husky.Net 0.9.2 writes a target that does not
 > fire on a solution-level `dotnet restore` and hardcodes `.config/dotnet-tools.json`, which .NET 10 no longer creates.
 
 <details>
